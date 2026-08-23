@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Mail, Lock, ArrowRight, Eye, EyeOff, Sparkles, CheckCircle2 } from 'lucide-react';
 import { getAnime } from '@/lib/animation-utils';
 import Link from 'next/link';
+import { loadTurnstile, ensureHuman, TURNSTILE_SITE_KEY } from "@/lib/turnstile-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +16,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+
+  useEffect(() => { loadTurnstile(); }, []);
   useEffect(() => {
     const run = async () => {
       const anime = await getAnime();
@@ -37,7 +40,10 @@ export default function LoginPage() {
     run();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    if (typeof (e as any)?.preventDefault === "function") (e as any).preventDefault();
+    const __h = await ensureHuman(); if (!__h.ok) { try { (setError as any)(__h.reason || "Verificação anti-robô falhou."); } catch {} return; }
+
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -172,6 +178,9 @@ export default function LoginPage() {
               </div>
             )}
 
+            {TURNSTILE_SITE_KEY && (
+              <div className="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-theme="auto" data-language="pt-br" data-size="flexible" />
+            )}
             <button
               type="submit"
               disabled={loading}
